@@ -5,7 +5,7 @@
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <UseWPF>true</UseWPF>
     <AssemblyName>SchemaWorkbench</AssemblyName>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <RootNamespace>SchemaWorkbench.App</RootNamespace>
     <Product>Schema Workbench</Product>
     <Description>Generate JSON Schema from JSON samples and C# source files.</Description>
@@ -19,6 +19,8 @@
     <Resource Include="Assets\Workbench.ico" />
     <EmbeddedResource Include="Viewers\*.xshd" />
     <None Update="Licenses\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\LICENSE" Link="Licenses\SchemaWorkbench-LICENSE.txt"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="SchemaWorkbench.DesktopSmoke" />
   </ItemGroup>
 </Project>

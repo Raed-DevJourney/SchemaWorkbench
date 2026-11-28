@@ -97,7 +97,7 @@ dotnet publish .\src\SchemaWorkbench.App -c Release -r win-x64 --self-contained 
 dotnet build .\installer\SchemaWorkbench.Setup.wixproj -c Release
 ```
 
-The default MSI path is `installer\bin\Release\SchemaWorkbench-Setup-1.0.1-win-x64.msi`. The [payload script](installer/Write-SetupPayload.ps1) generates the WiX manifest from the publish directory, and [Package.wxs](installer/Package.wxs) defines the install location, shortcut, and upgrade policy.
+The default MSI path is `installer\bin\Release\SchemaWorkbench-Setup-1.0.2-win-x64.msi`. The [payload script](installer/Write-SetupPayload.ps1) generates the WiX manifest from the publish directory, and [Package.wxs](installer/Package.wxs) defines the install location, shortcuts, and upgrade policy. The 1.0.2 MSI creates **Schema Workbench** shortcuts in the current user's Start menu and on their desktop.
 
 To compare the packaged files against the publish folder, install the pinned WiX 5.0.2 CLI and run the [package verification script](scripts/Test-SetupPackage.ps1). The roll-forward setting lets the CLI run on a machine with the .NET 11 runtime.
 
@@ -114,7 +114,13 @@ finally {
 }
 ```
 
-The script checks package scope, component architecture, install location, and the Start menu shortcut. It extracts the payload and checks each file's SHA-256 against the corresponding published file. Installation, upgrade, and removal require separate Windows Installer testing on a test machine.
+The script checks package scope, component architecture, install location, and both shortcut destinations and targets. It extracts the payload and checks each file's SHA-256 against the corresponding published file. Installation, upgrade, and removal require separate Windows Installer testing on a test machine.
+
+### Release 1.0.2 verification
+
+- Offline verification confirmed the Start menu and desktop shortcuts target the installed application. Each shortcut belongs to a separate per-user installer component.
+- All 520 packaged files matched the self-contained publish by SHA-256. The setup retains the 1.0.1 upgrade identifier and uses a new product identifier.
+- The Release build, all 33 schema tests, and the WPF workflow smoke test passed.
 
 ### Release 1.0.1 verification
 

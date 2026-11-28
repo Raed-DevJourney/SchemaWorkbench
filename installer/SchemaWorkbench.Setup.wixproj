@@ -1,6 +1,6 @@
 <Project Sdk="WixToolset.Sdk/5.0.2">
   <PropertyGroup>
-    <SetupVersion Condition="'$(SetupVersion)' == ''">1.0.1</SetupVersion>
+    <SetupVersion Condition="'$(SetupVersion)' == ''">1.0.2</SetupVersion>
     <PublishDirectory Condition="'$(PublishDirectory)' == ''">$(MSBuildThisFileDirectory)..\build\publish\win-x64</PublishDirectory>
     <InstallerPlatform>x64</InstallerPlatform>
     <OutputName>SchemaWorkbench-Setup-$(SetupVersion)-win-x64</OutputName>

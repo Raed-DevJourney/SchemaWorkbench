@@ -1,7 +1,7 @@
 # Compare an MSI's package metadata and embedded files against the publish directory.
 [CmdletBinding()]
 param(
-    [string] $PackagePath = (Join-Path $PSScriptRoot '..\installer\bin\Release\SchemaWorkbench-Setup-1.0.1-win-x64.msi'),
+    [string] $PackagePath = (Join-Path $PSScriptRoot '..\installer\bin\Release\SchemaWorkbench-Setup-1.0.2-win-x64.msi'),
     [string] $PublishDirectory = (Join-Path $PSScriptRoot '..\build\publish\win-x64'),
     [string] $WixPath = 'wix.exe'
 )
@@ -25,6 +25,41 @@ function Get-PackageRelativePath {
     return $segments -join '\'
 }
 
+function Test-PackageShortcut {
+    param(
+        [Xml.XmlElement] $Package,
+        [Xml.XmlNamespaceManager] $Namespaces,
+        [string] $DirectoryId,
+        [string] $ComponentId,
+        [string] $ShortcutId
+    )
+
+    $component = $Package.SelectSingleNode("w:StandardDirectory[@Id='$DirectoryId']/w:Component[@Id='$ComponentId']", $Namespaces)
+    if ($null -eq $component) {
+        throw "Shortcut component $ComponentId is not installed under $DirectoryId."
+    }
+
+    $shortcut = $component.SelectSingleNode("w:Shortcut[@Id='$ShortcutId']", $Namespaces)
+    if ($null -eq $shortcut -or $shortcut.GetAttribute('Directory') -ne $DirectoryId -or
+        $shortcut.GetAttribute('WorkingDirectory') -ne 'INSTALLFOLDER' -or
+        $shortcut.GetAttribute('Name') -ne 'Schema Workbench' -or
+        $shortcut.GetAttribute('Target') -ne '[#ApplicationExecutable]' -or
+        $shortcut.GetAttribute('Advertise') -notin @('', 'no')) {
+        throw "Shortcut $ShortcutId does not launch SchemaWorkbench.exe from $DirectoryId."
+    }
+
+    $keyPath = $component.SelectSingleNode('w:RegistryValue[@KeyPath="yes"]', $Namespaces)
+    if ($null -eq $keyPath -or $keyPath.GetAttribute('Root') -ne 'HKCU' -or
+        $keyPath.GetAttribute('Key') -ne 'Software\SchemaWorkbenchSetup' -or
+        $keyPath.GetAttribute('Name') -ne $ShortcutId) {
+        throw "Shortcut $ShortcutId does not have its own HKCU key path."
+    }
+
+    if ($null -eq $Package.SelectSingleNode("w:Feature[@Id='Application']/w:ComponentRef[@Id='$ComponentId']", $Namespaces)) {
+        throw "Shortcut $ShortcutId is not part of the main application feature."
+    }
+}
+
 function Test-PackageMetadata {
     param([Xml.XmlDocument] $Document, [Xml.XmlNamespaceManager] $Namespaces)
 
@@ -36,10 +71,12 @@ function Test-PackageMetadata {
     if ($null -eq $installFolder) {
         throw 'The application is not installed under LocalAppDataFolder.'
     }
-    $shortcut = $package.SelectSingleNode('.//w:Shortcut[@Id="StartMenuShortcut"]', $Namespaces)
-    if ($null -eq $shortcut -or $shortcut.GetAttribute('Target') -ne '[#ApplicationExecutable]') {
-        throw 'The Start menu shortcut does not point to the application executable.'
+    if ($null -eq $installFolder.SelectSingleNode('w:Component/w:File[@Id="ApplicationExecutable" and @Name="SchemaWorkbench.exe"]', $Namespaces)) {
+        throw 'ApplicationExecutable does not identify SchemaWorkbench.exe in the application install folder.'
     }
+
+    Test-PackageShortcut $package $Namespaces 'ProgramMenuFolder' 'ApplicationShortcut' 'StartMenuShortcut'
+    Test-PackageShortcut $package $Namespaces 'DesktopFolder' 'DesktopShortcut' 'DesktopShortcutLink'
 }
 
 $wix = (Get-Command $WixPath -CommandType Application).Source
@@ -90,7 +127,7 @@ try {
     if ($expectedPaths.Count -gt 0) {
         throw "The MSI is missing published files: $($expectedPaths.Keys -join ', ')"
     }
-    Write-Output "Verified per-user setup metadata and SHA-256 hashes for all $($packagedFiles.Count) published files."
+    Write-Output "Verified the per-user Desktop and Start menu shortcuts and SHA-256 hashes for all $($packagedFiles.Count) published files."
 }
 finally {
     if ($scratch.StartsWith($scratchRoot, [StringComparison]::OrdinalIgnoreCase) -and $scratch -ne $scratchRoot) {

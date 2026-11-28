@@ -16,10 +16,12 @@
       <Directory Id="INSTALLFOLDER" Name="Schema Workbench" />
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
 
     <Feature Id="Application" Title="Schema Workbench" Level="1">
       <ComponentGroupRef Id="ApplicationPayload" />
       <ComponentRef Id="ApplicationShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
     </Feature>
   </Package>
 
@@ -31,6 +33,16 @@
                 Target="[#ApplicationExecutable]"
                 WorkingDirectory="INSTALLFOLDER" />
       <RegistryValue Root="HKCU" Key="Software\SchemaWorkbenchSetup" Name="StartMenuShortcut"
+                     Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+    <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="B300F4BC-75CB-4110-9E93-7B93731813AD">
+      <Shortcut Id="DesktopShortcutLink"
+                Name="Schema Workbench"
+                Description="Generate JSON Schema from JSON and C# files"
+                Target="[#ApplicationExecutable]"
+                WorkingDirectory="INSTALLFOLDER"
+                Advertise="no" />
+      <RegistryValue Root="HKCU" Key="Software\SchemaWorkbenchSetup" Name="DesktopShortcutLink"
                      Type="integer" Value="1" KeyPath="yes" />
     </Component>
   </Fragment>
