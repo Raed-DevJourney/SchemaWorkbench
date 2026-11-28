@@ -1,0 +1,19 @@
+{
+  "currency": "USD",
+  "orders": [
+    {
+      "id": 1001,
+      "customer": "Avery",
+      "total": 18,
+      "tags": ["priority"],
+      "note": null
+    },
+    {
+      "id": 1002,
+      "customer": "Jordan",
+      "total": 42.75,
+      "tags": [],
+      "shipping": { "insured": true }
+    }
+  ]
+}

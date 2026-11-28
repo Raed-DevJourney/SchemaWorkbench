@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>SchemaWorkbench</AssemblyName>
+    <Version>1.0.1</Version>
+    <RootNamespace>SchemaWorkbench.App</RootNamespace>
+    <Product>Schema Workbench</Product>
+    <Description>Generate JSON Schema from JSON samples and C# source files.</Description>
+    <ApplicationIcon>Assets\Workbench.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SchemaWorkbench.Core\SchemaWorkbench.Core.csproj" />
+    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\Workbench.ico" />
+    <EmbeddedResource Include="Viewers\*.xshd" />
+    <None Update="Licenses\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="SchemaWorkbench.DesktopSmoke" />
+  </ItemGroup>
+</Project>

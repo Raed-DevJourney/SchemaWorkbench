@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SchemaWorkbench.Examples.Customer",
+  "description": "A shopper\u0027s profile, order history, shipping addresses, and saved payment reference.",
+  "type": "object",
+  "properties": {
+    "customerId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The unique identifier for the customer profile."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 120,
+      "pattern": "\\S",
+      "description": "The customer\u0027s full display name."
+    },
+    "email": {
+      "type": "string",
+      "maxLength": 254,
+      "minLength": 1,
+      "pattern": "\\S",
+      "format": "email",
+      "description": "The contact email address used for order communications."
+    },
+    "orders": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SchemaWorkbench.Examples.Order"
+      },
+      "description": "The customer\u0027s order history. An empty list represents a customer with no orders."
+    },
+    "shippingAddresses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SchemaWorkbench.Examples.ShippingAddress"
+      },
+      "minItems": 1,
+      "description": "The customer\u0027s saved shipping destinations, with at least one address."
+    },
+    "paymentInfo": {
+      "$ref": "#/$defs/SchemaWorkbench.Examples.PaymentInfo",
+      "description": "The saved payment method and its provider-issued reference."
+    },
+    "loyaltyNumber": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 6,
+      "maxLength": 24,
+      "description": "The optional membership identifier for the merchant\u0027s loyalty program."
+    },
+    "metadata": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "maxProperties": 10,
+      "description": "Optional customer metadata with up to ten string-valued entries."
+    }
+  },
+  "required": [
+    "customerId",
+    "name",
+    "email",
+    "orders",
+    "shippingAddresses",
+    "paymentInfo"
+  ],
+  "$defs": {
+    "SchemaWorkbench.Examples.Order": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The unique identifier for the order."
+        },
+        "placedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The time the customer placed the order, including its UTC offset."
+        },
+        "orderItems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SchemaWorkbench.Examples.OrderItem"
+          },
+          "minItems": 1,
+          "description": "The line items purchased in this order, with at least one item."
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "pending",
+                "processing",
+                "shipped",
+                "delivered",
+                "cancelled"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            }
+          ],
+          "description": "The order\u0027s current stage of fulfillment."
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3,
+          "pattern": "\\S",
+          "allOf": [
+            {
+              "pattern": "^(?:|(?:[A-Z]{3}))(?![\\s\\S])"
+            }
+          ],
+          "description": "The three-letter uppercase currency code for all amounts in this order."
+        },
+        "shippingAddressId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The identifier of one of the customer\u0027s shipping addresses."
+        },
+        "shippedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "The optional timestamp recorded when the order was shipped."
+        },
+        "customerNote": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500,
+          "description": "An optional message from the customer, limited to 500 characters."
+        }
+      },
+      "required": [
+        "orderId",
+        "placedAt",
+        "orderItems",
+        "status",
+        "currency",
+        "shippingAddressId"
+      ],
+      "description": "A customer order with its purchase details and destination address reference."
+    },
+    "SchemaWorkbench.Examples.OrderItem": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "\\S",
+          "description": "The merchant\u0027s stock-keeping identifier for the purchased product."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S",
+          "description": "The product name recorded when the order was placed."
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "The number of units purchased on this line, from 1 to 1,000."
+        },
+        "unitPrice": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 999999.99,
+          "description": "The nonnegative price per unit before discounts, in the order\u0027s currency."
+        },
+        "discountAmount": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 999999.99,
+          "description": "The optional nonnegative discount for this line, in the order\u0027s currency."
+        }
+      },
+      "required": [
+        "sku",
+        "name",
+        "quantity",
+        "unitPrice"
+      ],
+      "description": "A product and its purchase price at the time the order was placed."
+    },
+    "SchemaWorkbench.Examples.ShippingAddress": {
+      "type": "object",
+      "properties": {
+        "addressId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The saved address identifier used by orders that ship to this destination."
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "pattern": "\\S",
+          "description": "The name of the person or organization receiving the shipment."
+        },
+        "line1": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S",
+          "description": "The primary delivery address, such as the building number and street name."
+        },
+        "line2": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 100,
+          "description": "Optional delivery details, such as an apartment, suite, or unit number."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S",
+          "description": "The city or locality of the delivery address."
+        },
+        "region": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 100,
+          "description": "The optional state, province, or administrative region."
+        },
+        "postalCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "\\S",
+          "description": "The destination postal or ZIP code, including any letters or leading zeros."
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2,
+          "pattern": "\\S",
+          "allOf": [
+            {
+              "pattern": "^(?:|(?:[A-Z]{2}))(?![\\s\\S])"
+            }
+          ],
+          "description": "The two-letter uppercase destination country or territory code."
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "Whether the address is marked as the customer\u0027s default shipping destination."
+        }
+      },
+      "required": [
+        "addressId",
+        "recipientName",
+        "line1",
+        "city",
+        "postalCode",
+        "countryCode"
+      ],
+      "description": "A shipping destination saved in the customer profile."
+    },
+    "SchemaWorkbench.Examples.PaymentInfo": {
+      "type": "object",
+      "properties": {
+        "paymentReference": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 96,
+          "pattern": "\\S",
+          "description": "The opaque token issued by the provider for this saved payment method."
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50,
+          "pattern": "\\S",
+          "description": "The payment service that issued and manages the saved reference."
+        },
+        "method": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "card",
+                "digital_wallet",
+                "bank_transfer"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            }
+          ],
+          "description": "The type of saved payment method associated with the reference."
+        },
+        "lastFourDigits": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^(?:|(?:[0-9]{4}))(?![\\s\\S])",
+          "description": "An optional four-digit display value supplied by the payment provider."
+        },
+        "billingAddressId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The optional identifier of a saved customer address used for billing."
+        }
+      },
+      "required": [
+        "paymentReference",
+        "provider",
+        "method"
+      ],
+      "description": "A saved payment method identified by an opaque reference from the payment provider."
+    }
+  }
+}

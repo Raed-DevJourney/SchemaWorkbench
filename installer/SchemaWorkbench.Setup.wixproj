@@ -1,0 +1,22 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <SetupVersion Condition="'$(SetupVersion)' == ''">1.0.1</SetupVersion>
+    <PublishDirectory Condition="'$(PublishDirectory)' == ''">$(MSBuildThisFileDirectory)..\build\publish\win-x64</PublishDirectory>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputName>SchemaWorkbench-Setup-$(SetupVersion)-win-x64</OutputName>
+    <DefineConstants>$(DefineConstants);SetupVersion=$(SetupVersion)</DefineConstants>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <Target Name="GenerateSetupPayload" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <PayloadManifest>$(IntermediateOutputPath)SetupPayload.wxs</PayloadManifest>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Exec Command="powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)Write-SetupPayload.ps1&quot; -PublishDirectory &quot;$(PublishDirectory)&quot; -ManifestPath &quot;$(PayloadManifest)&quot;" />
+    <ItemGroup>
+      <Compile Include="$(PayloadManifest)" />
+      <FileWrites Include="$(PayloadManifest)" />
+    </ItemGroup>
+  </Target>
+</Project>

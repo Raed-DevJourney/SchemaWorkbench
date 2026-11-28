@@ -1,0 +1,37 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Schema Workbench"
+           Manufacturer="Schema Workbench"
+           Version="$(var.SetupVersion)"
+           UpgradeCode="B359EC75-04D5-4C79-9B32-EDD89A6A3C7B"
+           Scope="perUser">
+    <MajorUpgrade Schedule="afterInstallInitialize"
+                  AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Schema Workbench is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Launch Condition="Installed OR WindowsBuild &gt;= 14393"
+            Message="Schema Workbench requires 64-bit Windows 10 or Windows 11." />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="Schema Workbench" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Application" Title="Schema Workbench" Level="1">
+      <ComponentGroupRef Id="ApplicationPayload" />
+      <ComponentRef Id="ApplicationShortcut" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <Component Id="ApplicationShortcut" Directory="ProgramMenuFolder" Guid="EB3A9A12-744C-461E-B1BA-D2B03017F23F">
+      <Shortcut Id="StartMenuShortcut"
+                Name="Schema Workbench"
+                Description="Generate JSON Schema from JSON and C# files"
+                Target="[#ApplicationExecutable]"
+                WorkingDirectory="INSTALLFOLDER" />
+      <RegistryValue Root="HKCU" Key="Software\SchemaWorkbenchSetup" Name="StartMenuShortcut"
+                     Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Fragment>
+</Wix>

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SchemaWorkbench.Core/SchemaWorkbench.Core.csproj" />
+    <Project Path="src/SchemaWorkbench.App/SchemaWorkbench.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SchemaWorkbench.Tests/SchemaWorkbench.Tests.csproj" />
+    <Project Path="tests/SchemaWorkbench.DesktopSmoke/SchemaWorkbench.DesktopSmoke.csproj" />
+  </Folder>
+</Solution>
