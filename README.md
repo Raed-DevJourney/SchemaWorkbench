@@ -6,6 +6,8 @@ The application is built with WPF, .NET 11, and C# 15. JSON inference and C# ana
 
 ## Install and run
 
+**[Download Schema Workbench v1.0.1 for Windows x64 (.msi)](https://github.com/Raed-DevJourney/SchemaWorkbench/releases/download/v1.0.1/SchemaWorkbench-Setup-1.0.1-win-x64.msi)**
+
 Use the self-contained x64 MSI on an x64 Windows version supported by .NET 11. Double-click the MSI or run the following from the directory containing it. [Supported operating systems for .NET 11](https://github.com/dotnet/core/blob/main/release-notes/11.0/supported-os.md)
 
 ```powershell
