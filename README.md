@@ -6,15 +6,15 @@ The application is built with WPF, .NET 11, and C# 15. JSON inference and C# ana
 
 ## Install and run
 
-**[Download Schema Workbench v1.0.1 for Windows x64 (.msi)](https://github.com/Raed-DevJourney/SchemaWorkbench/releases/download/v1.0.1/SchemaWorkbench-Setup-1.0.1-win-x64.msi)**
+**[Download Schema Workbench v1.0.2 for Windows x64 (.msi)](https://github.com/Raed-DevJourney/SchemaWorkbench/releases/download/v1.0.2/SchemaWorkbench-Setup-1.0.2-win-x64.msi)**
 
 Use the self-contained x64 MSI on an x64 Windows version supported by .NET 11. Double-click the MSI or run the following from the directory containing it. [Supported operating systems for .NET 11](https://github.com/dotnet/core/blob/main/release-notes/11.0/supported-os.md)
 
 ```powershell
-msiexec.exe /i .\SchemaWorkbench-Setup-1.0.1-win-x64.msi
+msiexec.exe /i .\SchemaWorkbench-Setup-1.0.2-win-x64.msi
 ```
 
-The MSI installs for the current Windows user under `%LOCALAPPDATA%\Schema Workbench` and creates a **Schema Workbench** Start menu shortcut. It bundles the .NET Desktop Runtime and is unsigned. To remove the app, find **Schema Workbench** under **Settings → Apps**.
+The MSI installs for the current Windows user under `%LOCALAPPDATA%\Schema Workbench` and creates **Schema Workbench** shortcuts in the Start menu and on the desktop. It bundles the .NET Desktop Runtime and is unsigned. To remove the app, find **Schema Workbench** under **Settings → Apps**.
 
 ## Generate a schema
 
