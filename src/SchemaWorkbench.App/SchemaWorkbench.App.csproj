@@ -5,7 +5,7 @@
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <UseWPF>true</UseWPF>
     <AssemblyName>SchemaWorkbench</AssemblyName>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <RootNamespace>SchemaWorkbench.App</RootNamespace>
     <Product>Schema Workbench</Product>
     <Description>Generate JSON Schema from JSON samples and C# source files.</Description>

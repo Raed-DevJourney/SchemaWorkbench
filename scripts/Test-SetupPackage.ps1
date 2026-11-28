@@ -1,7 +1,7 @@
-# Compare an MSI's package metadata and embedded files against the publish directory.
+# Verify an MSI's Windows version check, shortcuts, and embedded files.
 [CmdletBinding()]
 param(
-    [string] $PackagePath = (Join-Path $PSScriptRoot '..\installer\bin\Release\SchemaWorkbench-Setup-1.0.2-win-x64.msi'),
+    [string] $PackagePath = (Join-Path $PSScriptRoot '..\installer\bin\Release\SchemaWorkbench-Setup-1.0.3-win-x64.msi'),
     [string] $PublishDirectory = (Join-Path $PSScriptRoot '..\build\publish\win-x64'),
     [string] $WixPath = 'wix.exe'
 )
@@ -79,9 +79,128 @@ function Test-PackageMetadata {
     Test-PackageShortcut $package $Namespaces 'DesktopFolder' 'DesktopShortcut' 'DesktopShortcutLink'
 }
 
+function Invoke-MsiMember {
+    param(
+        [object] $Target,
+        [string] $Member,
+        [object[]] $Arguments = @(),
+        [Reflection.BindingFlags] $Binding = 'InvokeMethod'
+    )
+
+    # Windows PowerShell and PowerShell 7 expose these COM members differently.
+    $Target.GetType().InvokeMember($Member, $Binding, $null, $Target, $Arguments)
+}
+
+function Read-MsiRow {
+    param([object] $Database, [string] $Query, [int] $ColumnCount)
+
+    $view = Invoke-MsiMember $Database 'OpenView' @($Query)
+    $record = $null
+    try {
+        [void](Invoke-MsiMember $view 'Execute')
+        $record = Invoke-MsiMember $view 'Fetch'
+        if ($null -eq $record) {
+            throw "Required Windows Installer row was not found: $Query"
+        }
+
+        for ($column = 1; $column -le $ColumnCount; $column++) {
+            Invoke-MsiMember $record 'StringData' @($column) 'GetProperty'
+        }
+    }
+    finally {
+        if ($null -ne $record) {
+            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($record)
+        }
+        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($view)
+    }
+}
+
+function Test-PackageWindowsRequirement {
+    param([string] $Path)
+
+    $registryPath = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+    $condition = 'Installed OR WINDOWSBUILDNUMBER >= 14393'
+    $installer = New-Object -ComObject WindowsInstaller.Installer
+    $session = $null
+    $database = $null
+
+    try {
+        # OpenPackage option 1 prevents changes to the computer. Run only the
+        # discovery action so the launch check is exercised without installing.
+        $session = Invoke-MsiMember $installer 'OpenPackage' @($Path, 1)
+        $database = Invoke-MsiMember $session 'Database' @() 'GetProperty'
+
+        $searchQuery = 'SELECT `Signature_` FROM `AppSearch` WHERE `Property` = ''WINDOWSBUILDNUMBER'''
+        $searchId = Read-MsiRow $database $searchQuery 1
+        if ($searchId -cne 'ActualWindowsBuildSearch') {
+            throw 'The Windows build property does not use the expected registry search.'
+        }
+
+        $registryQuery = 'SELECT `Root`, `Key`, `Name`, `Type` FROM `RegLocator` WHERE `Signature_` = ''ActualWindowsBuildSearch'''
+        $root, $key, $name, $type = Read-MsiRow $database $registryQuery 4
+        # RegLocator uses 2 for HKLM, and 18 for a raw value in the 64-bit registry view.
+        if ($root -ne '2' -or $key -cne $registryPath -or $name -cne 'CurrentBuildNumber' -or $type -ne '18') {
+            throw 'The MSI must read CurrentBuildNumber from the 64-bit machine registry.'
+        }
+
+        $secureQuery = 'SELECT `Value` FROM `Property` WHERE `Property` = ''SecureCustomProperties'''
+        $secureProperties = (Read-MsiRow $database $secureQuery 1) -split ';'
+        if ($secureProperties -cnotcontains 'WINDOWSBUILDNUMBER') {
+            throw 'The Windows build property must be available to the execute sequence.'
+        }
+
+        $conditionQuery = 'SELECT `Condition` FROM `LaunchCondition` WHERE `Condition` = ''{0}''' -f $condition
+        $compiledCondition = Read-MsiRow $database $conditionQuery 1
+
+        foreach ($table in @('InstallUISequence', 'InstallExecuteSequence')) {
+            $sequenceQuery = 'SELECT `Sequence` FROM `{0}` WHERE `Action` = ''{{0}}''' -f $table
+            $appSearch = [int](Read-MsiRow $database ($sequenceQuery -f 'AppSearch') 1)
+            $launchConditions = [int](Read-MsiRow $database ($sequenceQuery -f 'LaunchConditions') 1)
+            if ($appSearch -lt 1 -or $appSearch -ge $launchConditions) {
+                throw "AppSearch must precede LaunchConditions in $table."
+            }
+        }
+
+        # A compatibility-reported build of 9600 must not override registry discovery.
+        [void](Invoke-MsiMember $session 'Property' @('WindowsBuild', '9600') 'SetProperty')
+        [void](Invoke-MsiMember $session 'DoAction' @('AppSearch'))
+        $detectedBuild = Invoke-MsiMember $session 'Property' @('WINDOWSBUILDNUMBER') 'GetProperty'
+        $actualBuild = Get-ItemPropertyValue -LiteralPath "HKLM:\$registryPath" -Name 'CurrentBuildNumber'
+        if ($detectedBuild -cne $actualBuild) {
+            throw 'Windows Installer did not discover the real Windows build number.'
+        }
+
+        $cases = @(
+            @{ Build = '14392'; Installed = ''; Expected = 0 },
+            @{ Build = '14393'; Installed = ''; Expected = 1 },
+            @{ Build = '26300'; Installed = ''; Expected = 1 },
+            @{ Build = ''; Installed = ''; Expected = 0 },
+            @{ Build = ''; Installed = '1'; Expected = 1 }
+        )
+
+        foreach ($case in $cases) {
+            [void](Invoke-MsiMember $session 'Property' @('WINDOWSBUILDNUMBER', $case.Build) 'SetProperty')
+            [void](Invoke-MsiMember $session 'Property' @('Installed', $case.Installed) 'SetProperty')
+            $result = Invoke-MsiMember $session 'EvaluateCondition' @($compiledCondition)
+            if ($result -ne $case.Expected) {
+                throw "Unexpected launch condition result $result for build '$($case.Build)' and Installed='$($case.Installed)'."
+            }
+        }
+    }
+    finally {
+        foreach ($object in @($database, $session, $installer)) {
+            if ($null -ne $object) {
+                [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($object)
+            }
+        }
+    }
+}
+
 $wix = (Get-Command $WixPath -CommandType Application).Source
 $packageFile = (Get-Item -LiteralPath $PackagePath).FullName
 $publishPath = (Get-Item -LiteralPath $PublishDirectory).FullName
+Test-PackageWindowsRequirement $packageFile
+
 $scratchRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
 $scratch = (New-Item -ItemType Directory -Path (Join-Path $scratchRoot ('SchemaWorkbench-MSI-' + [guid]::NewGuid().ToString('N')))).FullName
 
@@ -127,7 +246,7 @@ try {
     if ($expectedPaths.Count -gt 0) {
         throw "The MSI is missing published files: $($expectedPaths.Keys -join ', ')"
     }
-    Write-Output "Verified the per-user Desktop and Start menu shortcuts and SHA-256 hashes for all $($packagedFiles.Count) published files."
+    Write-Output "Verified the Windows build check, per-user Desktop and Start menu shortcuts, and SHA-256 hashes for all $($packagedFiles.Count) published files."
 }
 finally {
     if ($scratch.StartsWith($scratchRoot, [StringComparison]::OrdinalIgnoreCase) -and $scratch -ne $scratchRoot) {

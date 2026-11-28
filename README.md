@@ -6,15 +6,17 @@ The application is built with WPF, .NET 11, and C# 15. JSON inference and C# ana
 
 ## Install and run
 
-**[Download Schema Workbench v1.0.2 for Windows x64 (.msi)](https://github.com/Raed-DevJourney/SchemaWorkbench/releases/download/v1.0.2/SchemaWorkbench-Setup-1.0.2-win-x64.msi)**
+**[Download Schema Workbench v1.0.3 for Windows x64 (.msi)](https://github.com/Raed-DevJourney/SchemaWorkbench/releases/download/v1.0.3/SchemaWorkbench-Setup-1.0.3-win-x64.msi)**
 
 Use the self-contained x64 MSI on an x64 Windows version supported by .NET 11. Double-click the MSI or run the following from the directory containing it. [Supported operating systems for .NET 11](https://github.com/dotnet/core/blob/main/release-notes/11.0/supported-os.md)
 
 ```powershell
-msiexec.exe /i .\SchemaWorkbench-Setup-1.0.2-win-x64.msi
+msiexec.exe /i .\SchemaWorkbench-Setup-1.0.3-win-x64.msi
 ```
 
 The MSI installs for the current Windows user under `%LOCALAPPDATA%\Schema Workbench` and creates **Schema Workbench** shortcuts in the Start menu and on the desktop. It bundles the .NET Desktop Runtime and is unsigned. To remove the app, find **Schema Workbench** under **Settings → Apps**.
+
+If an earlier installer displayed a Windows version requirement on a supported PC, use v1.0.3. This release checks the actual Windows build number in the registry. [WiX launch conditions](https://docs.firegiant.com/wix/tools/launch-conditions/)
 
 ## Generate a schema
 
@@ -97,7 +99,7 @@ dotnet publish .\src\SchemaWorkbench.App -c Release -r win-x64 --self-contained 
 dotnet build .\installer\SchemaWorkbench.Setup.wixproj -c Release
 ```
 
-The default MSI path is `installer\bin\Release\SchemaWorkbench-Setup-1.0.2-win-x64.msi`. The [payload script](installer/Write-SetupPayload.ps1) generates the WiX manifest from the publish directory, and [Package.wxs](installer/Package.wxs) defines the install location, shortcuts, and upgrade policy. The 1.0.2 MSI creates **Schema Workbench** shortcuts in the current user's Start menu and on their desktop.
+The default MSI path is `installer\bin\Release\SchemaWorkbench-Setup-1.0.3-win-x64.msi`. The [payload script](installer/Write-SetupPayload.ps1) generates the WiX manifest from the publish directory, and [Package.wxs](installer/Package.wxs) defines the Windows build check, install location, shortcuts, and upgrade policy.
 
 To compare the packaged files against the publish folder, install the pinned WiX 5.0.2 CLI and run the [package verification script](scripts/Test-SetupPackage.ps1). The roll-forward setting lets the CLI run on a machine with the .NET 11 runtime.
 
@@ -114,7 +116,7 @@ finally {
 }
 ```
 
-The script checks package scope, component architecture, install location, and both shortcut destinations and targets. It extracts the payload and checks each file's SHA-256 against the corresponding published file. Installation, upgrade, and removal require separate Windows Installer testing on a test machine.
+The script checks the Windows build requirement, package scope, component architecture, install location, and both shortcut destinations and targets. It extracts the payload and checks each file's SHA-256 against the corresponding published file. Installation, upgrade, and removal require separate Windows Installer testing on a test machine.
 
 ### Release 1.0.2 verification
 

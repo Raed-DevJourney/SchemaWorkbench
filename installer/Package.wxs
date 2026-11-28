@@ -8,8 +8,18 @@
                   AllowSameVersionUpgrades="yes"
                   DowngradeErrorMessage="A newer version of Schema Workbench is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
-    <Launch Condition="Installed OR WindowsBuild &gt;= 14393"
-            Message="Schema Workbench requires 64-bit Windows 10 or Windows 11." />
+
+    <!-- Windows Installer's built-in WindowsBuild can report a compatibility build on newer Windows. -->
+    <Property Id="WINDOWSBUILDNUMBER" Secure="yes">
+      <RegistrySearch Id="ActualWindowsBuildSearch"
+                      Root="HKLM"
+                      Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentBuildNumber"
+                      Type="raw"
+                      Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR WINDOWSBUILDNUMBER &gt;= 14393"
+            Message="Schema Workbench requires an x64-compatible edition of Windows 10 version 1607 or later, or Windows 11." />
     <Property Id="ARPNOMODIFY" Value="1" />
 
     <StandardDirectory Id="LocalAppDataFolder">
